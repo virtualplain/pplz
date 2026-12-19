@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 32 32" role="img" aria-labelledby="title">
+  <title id="title">pplz</title>
+  <rect width="32" height="32" fill="#FFE084"/>
+  <path transform="translate(6 6) scale(.625)" fill="#171A1E" d="M0 3H10L23 16 10 29H0L13 16ZM18 29 24 23H32V29Z"/>
+</svg>

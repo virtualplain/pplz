@@ -1,0 +1,151 @@
+// Exercise the actual menu through a terminal, including changes to input mode.
+use std::{
+    fs::{self, File},
+    io::{Read, Write},
+    os::fd::{AsRawFd, FromRawFd},
+    path::PathBuf,
+    process::{Child, Command},
+    time::{Duration, Instant},
+};
+
+struct Menu {
+    child: Child,
+    terminal: File,
+    dir: PathBuf,
+    pending: Vec<u8>,
+}
+impl Drop for Menu {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+impl Menu {
+    fn start() -> Self {
+        let dir = std::env::temp_dir().join(format!("pplz-picker-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        fs::create_dir(dir.join("out")).unwrap();
+        fs::write(dir.join("café notes.txt"), "contents").unwrap();
+        fs::write(dir.join(".secret"), "hidden value").unwrap();
+        let (mut master, mut slave) = (-1, -1);
+        // SAFETY: openpty initializes two owned descriptors on success.
+        let (terminal, tty) = unsafe {
+            assert_eq!(
+                libc::openpty(
+                    &mut master,
+                    &mut slave,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut()
+                ),
+                0
+            );
+            (File::from_raw_fd(master), File::from_raw_fd(slave))
+        };
+        let child = Command::new(env!("CARGO_BIN_EXE_pplz"))
+            .env("TERM", "xterm-256color")
+            .env_remove("PPLZ_PLAIN")
+            .env_remove("NO_COLOR")
+            .current_dir(&dir)
+            .stdin(tty.try_clone().unwrap())
+            .stdout(tty.try_clone().unwrap())
+            .stderr(tty)
+            .spawn()
+            .unwrap();
+        Self {
+            child,
+            terminal,
+            dir,
+            pending: vec![],
+        }
+    }
+    fn send(&mut self, keys: &str) {
+        self.terminal.write_all(keys.as_bytes()).unwrap()
+    }
+    fn expect(&mut self, text: &str) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(i) = self
+                .pending
+                .windows(text.len())
+                .position(|w| w == text.as_bytes())
+            {
+                self.pending.drain(..i + text.len());
+                return;
+            }
+            let mut fd = libc::pollfd {
+                fd: self.terminal.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            };
+            // SAFETY: fd is a single initialized poll descriptor.
+            let ready = unsafe { libc::poll(&mut fd, 1, 100) };
+            assert!(
+                Instant::now() < deadline,
+                "Waiting for {text}: {}",
+                String::from_utf8_lossy(&self.pending)
+            );
+            if ready > 0 {
+                let mut buf = [0; 4096];
+                let n = self.terminal.read(&mut buf).unwrap();
+                assert_ne!(n, 0);
+                self.pending.extend_from_slice(&buf[..n]);
+            }
+        }
+    }
+}
+#[test]
+fn browse_copy_read_and_cancel() {
+    let mut menu = Menu::start();
+    menu.expect("\x1b[1;36m❯\x1b[0m");
+    menu.expect("\x1b[1;34m▸\x1b[0m");
+    menu.expect("\x1b[90m·\x1b[0m");
+    menu.expect("\x1b[1;33m!\x1b[0m");
+    menu.expect("\x1b[95m?\x1b[0m");
+    menu.expect("q  quit");
+    menu.send("\r");
+    menu.expect("Mode  Owner Group Other");
+    menu.expect("r read");
+    menu.expect("Enter for menu");
+    menu.send("\r");
+    menu.expect("q  quit");
+    menu.send("jjjj?");
+    menu.expect("pplz copy");
+    menu.expect("Press any key to return");
+    menu.send(" ");
+    menu.expect("q  quit");
+    menu.send("\r");
+    menu.expect("Choose an item");
+    menu.send("/FÉ\r\r");
+    menu.expect("Use this folder");
+    menu.send("\x1b[B\x1b[C\r");
+    menu.expect("Enter for menu");
+    assert_eq!(
+        fs::read_to_string(menu.dir.join("out/café notes.txt")).unwrap(),
+        "contents"
+    );
+    menu.send("\r");
+    menu.expect("q  quit");
+    menu.send("kkk\r");
+    menu.expect("Choose a file");
+    menu.send("\r\x1b[D.");
+    menu.expect(".secret");
+    menu.send("j\r");
+    menu.expect("hidden value");
+    menu.expect("Enter for menu");
+    menu.send("\r");
+    menu.expect("q  quit");
+    menu.send("jjjj?");
+    menu.expect("pplz move");
+    menu.expect("Press any key to return");
+    menu.send(" ");
+    menu.expect("q  quit");
+    menu.send("\r");
+    menu.expect("Choose an item");
+    menu.send("j\r");
+    menu.expect("Choose destination");
+    menu.send("\x1b");
+    menu.expect("q  quit");
+    assert!(menu.dir.join("café notes.txt").exists());
+}

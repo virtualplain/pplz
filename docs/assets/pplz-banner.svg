@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="260" viewBox="0 0 1120 260" role="img" aria-labelledby="title">
+  <title id="title">pplz</title>
+  <defs>
+    <linearGradient id="fade"><stop offset=".35" stop-color="#171A1E"/><stop offset=".72" stop-color="#171A1E" stop-opacity="0"/><stop offset="1" stop-color="#171A1E" stop-opacity=".7"/></linearGradient>
+    <g id="outline" stroke="#82919C" stroke-width="2.5" stroke-linejoin="round" fill="#171A1E">
+      <path d="M0 0V-134L60-164 84-154 198-211V-99Z"/>
+      <path d="M0 0 42-106 240-205 198-99Z"/>
+    </g>
+  </defs>
+  <rect width="1120" height="260" fill="#171A1E"/>
+  <path fill="none" stroke="#30383D" d="M310 0l520 260M310 260l520-260M382 0l520 260M382 260l520-260M454 0l520 260M454 260l520-260M526 0l520 260M526 260l520-260M598 0l520 260M598 260l520-260M670 0l520 260M670 260l520-260M742 0l520 260M742 260l520-260M814 0l520 260M814 260l520-260M886 0l520 260M886 260l520-260M958 0l520 260M958 260l520-260M1030 0l520 260M1030 260l520-260M1102 0l520 260M1102 260l520-260M1174 0l520 260M1174 260l520-260M1246 0l520 260M1246 260l520-260"/>
+  <rect width="1120" height="260" fill="url(#fade)"/>
+  <path fill="#FFE084" transform="translate(68 78) scale(3.25)" d="M0 3H10L23 16 10 29H0L13 16ZM18 29 24 23H32V29Z"/>
+  <text x="198" y="158" fill="#F3F6F7" font-family="IBM Plex Sans, Avenir Next, Helvetica, Arial, sans-serif" font-weight="600" font-size="104" letter-spacing="-2.6">pplz</text>
+  <g transform="translate(615 236) scale(.85)">
+    <use href="#outline"/>
+    <use href="#outline" x="112"/>
+    <g transform="translate(224 0)" stroke="#171A1E" stroke-linejoin="round" stroke-width="3">
+      <path d="M0 0V-134L60-164 84-154 198-211V-99Z" fill="#DAAE48"/>
+      <path d="M18-30V-135L146-199 178-184V-110Z" fill="#F3F6F7"/>
+      <path d="M146-199V-168L178-184M36-122l88-44m-88 62 62-31" fill="none"/>
+      <path fill="#FFE084" d="M0 0 42-106 240-205 198-99Z"/>
+      <path fill="none" stroke-width="5" d="M52-87 110-116M46-72 83-90.5"/>
+    </g>
+  </g>
+</svg>
