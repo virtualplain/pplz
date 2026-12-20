@@ -1,3 +1,4 @@
+mod aliases;
 mod picker;
 mod symbol;
 use crate::navigation::{self, History};
@@ -212,6 +213,11 @@ const MENU: &[Entry] = &[
         fields: &[Word("say"), Text("Text")],
     },
     Entry {
+        icon: Symbol::Link,
+        title: "Manage aliases",
+        fields: &[Word("alias")],
+    },
+    Entry {
         icon: Symbol::Folder,
         title: "Go to a folder",
         fields: &[Word("go"), Word("to"), Pick(Mode::Navigate)],
@@ -412,10 +418,33 @@ fn collect(item: &Entry) -> io::Result<Option<Vec<OsString>>> {
 pub fn pick_directory() -> io::Result<Option<std::path::PathBuf>> {
     picker::pick("Go", Mode::Navigate)
 }
+fn command_line(args: &[OsString]) -> String {
+    args.iter()
+        .map(|a| {
+            let s = a.to_string_lossy();
+            if s.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "._/-".contains(c))
+            {
+                s.into_owned()
+            } else {
+                format!("'{}'", s.replace('\'', "'\"'\"'"))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 pub fn menu(history: Option<&History>) -> io::Result<()> {
     let mut index = 0;
     while select(&mut index)? {
         let item = &MENU[index];
+        if matches!(item.fields.first(), Some(Word("alias"))) {
+            if let Err(e) = aliases::manage() {
+                error(e);
+                prompt("Enter for menu ›")?;
+            }
+            continue;
+        }
         eprintln!("\n{}  {}", item.icon, accent(item.title));
         if matches!(item.fields.first(), Some(Word("go"))) && history.is_none() {
             error(navigation::SETUP);
@@ -436,20 +465,7 @@ pub fn menu(history: Option<&History>) -> io::Result<()> {
         {
             continue;
         }
-        let command = args
-            .iter()
-            .map(|a| {
-                let s = a.to_string_lossy();
-                if s.chars()
-                    .all(|c| c.is_ascii_alphanumeric() || "._/-".contains(c))
-                {
-                    s.into_owned()
-                } else {
-                    format!("'{}'", s.replace('\'', "'\"'\"'"))
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
+        let command = command_line(&args);
         eprintln!("{}", accent(&clean(&format!("$ pplz {command}"))));
         if args[0] == "go" {
             let target = navigation::parse("go", &args[1..]).map_err(io::Error::other)?;

@@ -109,6 +109,11 @@ pplz delete demo/draft.txt
 
 ## Personal aliases
 
+Open **Manage aliases** in the main menu. Select a saved alias to inspect its full command. Press Enter to keep it or type `y` and press Enter to remove it. Inspecting a shortcut never runs it.
+
+- **Add a folder alias** asks for a name such as `code`. Browse to the directory and select **Use this folder**.
+- **Add a program alias** asks for a name such as `open straddle` and a program such as `code`. Choose a folder or file, or add one argument at a time with **Add text or a flag**. Spaces need no quotes. Check the command preview, then choose **Save alias**. Escape cancels the draft from the argument menu.
+
 `pplz alias NAME go FOLDER` saves the full path to an existing folder. You can use the shortcut from any directory after [enabling shell integration](#shell-integration). For example, `pplz alias code go ~/code` creates `pplz code`.
 
 `pplz alias NAME run PROGRAM [ARGS...]` starts an executable with the arguments you saved. For example, `pplz alias open notes run code "$HOME/Project Notes"` creates `pplz open notes`. Your shell expands variables when you save the alias. Quote each argument containing spaces. Relative arguments resolve wherever you invoke the shortcut. Pipes, redirects and shell functions require a separate script.

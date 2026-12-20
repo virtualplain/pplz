@@ -69,6 +69,8 @@ See the [shell guide](docs/guide.md#shell-integration) for history, troubleshoot
 
 ## Save your own aliases
 
+Run `pplz` and choose **Manage aliases** to browse, add or remove shortcuts. Choose **Add a folder alias** to pick a directory, or **Add a program alias** to build a command using files, folders and text.
+
 Give a folder a short name, or save a command you run often. For example, if you keep projects in `~/code` and use the VS Code `code` command, try these shortcuts.
 
 ```sh

@@ -45,6 +45,7 @@ impl Menu {
         };
         let child = command
             .env("TERM", "xterm-256color")
+            .env("XDG_CONFIG_HOME", dir.join(".config"))
             .env_remove("PPLZ_PLAIN")
             .env_remove("NO_COLOR")
             .current_dir(&dir)
@@ -191,4 +192,68 @@ fn shell_picker_changes_parent_and_supports_history() {
         menu.send("\x1b[Dk\r");
         menu.expect("pplz go to");
     }
+}
+
+#[test]
+fn manage_folder_and_program_aliases() {
+    let mut m = Menu::start(Command::new(env!("CARGO_BIN_EXE_pplz")), "aliases");
+    let aliases = m.dir.join(".config/pplz/aliases");
+    m.expect("q  quit");
+    m.send("kkkk?");
+    m.expect("pplz alias");
+    m.send(" \r");
+    m.expect("0 saved");
+    m.send("\r");
+    m.expect("Alias name");
+    m.send("code\r");
+    m.expect("Use this folder");
+    m.send("j\r\r");
+    m.expect("Saved 'pplz code'");
+    m.expect("Enter for aliases");
+    m.send("\r");
+    m.expect("1 saved");
+    assert_eq!(
+        fs::read(aliases.join("code")).unwrap(),
+        format!(
+            "go\0{}\0",
+            m.dir.canonicalize().unwrap().join("out").display()
+        )
+        .as_bytes()
+    );
+    m.send("j\r");
+    m.expect("Alias name");
+    m.send("open notes\r");
+    m.expect("Program,");
+    m.send("touch\r");
+    m.expect("Save alias");
+    m.send("jjj\r");
+    m.expect("One argument");
+    m.send("never created\r");
+    m.expect("Undo last argument");
+    m.send("jj\r");
+    m.expect("Choose a file");
+    m.send("j\r");
+    m.expect("Undo last argument");
+    m.send("\r");
+    m.expect("Saved 'pplz open notes'");
+    m.expect("Enter for aliases");
+    m.send("\r");
+    m.expect("2 saved");
+    m.send("jj\r");
+    m.expect("touch 'never created'");
+    m.expect("Remove this alias?");
+    m.send("\r");
+    m.expect("2 saved");
+    assert!(aliases.join("open notes").exists());
+    assert!(!m.dir.join("never created").exists());
+    m.send("\r");
+    m.expect("Remove this alias?");
+    m.send("y\r");
+    m.expect("Removed 'pplz open notes'");
+    m.expect("Enter for aliases");
+    m.send("\r");
+    m.expect("1 saved");
+    assert!(!aliases.join("open notes").exists());
+    m.send("q");
+    m.expect("q  quit");
 }

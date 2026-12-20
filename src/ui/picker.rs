@@ -11,17 +11,22 @@ pub(super) enum Mode {
     Item,
     Destination,
     Navigate,
+    Folder,
     Create(&'static str),
 }
 impl Mode {
     fn folders_only(self) -> bool {
-        matches!(self, Self::Destination | Self::Navigate | Self::Create(_))
+        matches!(
+            self,
+            Self::Destination | Self::Folder | Self::Navigate | Self::Create(_)
+        )
     }
     fn label(self) -> &'static str {
         match self {
             Self::File => "Choose a file",
             Self::Item => "Choose an item",
             Self::Navigate => "Choose a directory",
+            Self::Folder => "Choose a folder",
             Self::Destination => "Choose destination",
             Self::Create(_) => "Choose location",
         }
@@ -58,7 +63,7 @@ fn entries(dir: &Path, mode: Mode) -> io::Result<Vec<Row>> {
     Ok(rows)
 }
 
-fn shorten(text: &str, width: usize) -> String {
+pub(super) fn shorten(text: &str, width: usize) -> String {
     let n = text.chars().count();
     if n <= width {
         return text.to_owned();
@@ -139,7 +144,7 @@ pub(super) fn pick(title: &str, mode: Mode) -> io::Result<Option<PathBuf>> {
             let (icon, label) = if here && i == 0 {
                 let text = if mode == Mode::Navigate {
                     "Go here"
-                } else if mode == Mode::Destination {
+                } else if matches!(mode, Mode::Folder | Mode::Destination) {
                     "Use this folder"
                 } else {
                     "Create here"
@@ -169,6 +174,7 @@ pub(super) fn pick(title: &str, mode: Mode) -> io::Result<Option<PathBuf>> {
         let hint = match mode {
             Mode::Item => "Enter open/select   Space select folder",
             Mode::Navigate => "Enter open/go here",
+            Mode::Folder => "Enter open/use",
             Mode::Destination => "Enter open/use   n new name here",
             Mode::Create(_) => "Enter open/create",
             Mode::File => "Enter open/read",

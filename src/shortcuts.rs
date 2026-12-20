@@ -19,7 +19,7 @@ fn directory() -> io::Result<PathBuf> {
         .ok_or_else(|| Error::other("Cannot find your configuration directory."))
 }
 
-fn valid(name: &str) -> bool {
+pub(crate) fn valid(name: &str) -> bool {
     let first = name.split(' ').next().unwrap_or_default();
     !help::commands().any(|cmd| cmd == first)
         && first != "remove"
@@ -32,7 +32,7 @@ fn valid(name: &str) -> bool {
         })
 }
 
-fn names() -> io::Result<BTreeSet<String>> {
+pub(crate) fn names() -> io::Result<BTreeSet<String>> {
     let entries = match fs::read_dir(directory()?) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(BTreeSet::new()),
         result => result?,
@@ -74,7 +74,7 @@ fn name_of(args: &[OsString]) -> Option<String> {
 }
 
 // NUL separates arguments, preserving spaces, quotes and non-UTF-8 paths.
-fn load(name: &str) -> io::Result<Vec<OsString>> {
+pub(crate) fn load(name: &str) -> io::Result<Vec<OsString>> {
     use std::os::unix::ffi::OsStrExt;
     let data = fs::read(directory()?.join(name))?;
     let Some(data) = data.strip_suffix(&[0]) else {

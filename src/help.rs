@@ -24,7 +24,7 @@ const TOPICS: &[Topic] = &[
         names: &["alias"],
         summary: "Save a folder or program shortcut",
         usage: "alias NAME go FOLDER\nalias NAME run PROGRAM [ARGS...]\nalias list\nalias remove NAME",
-        notes: "Use one or more lowercase words. Built-in commands are reserved.\nFolder shortcuts need shell integration and share your go history.\nRun starts a program directly with the saved arguments. Quote paths with spaces.",
+        notes: "Choose Manage aliases in the main menu to browse, add or remove shortcuts.\nUse one or more lowercase words. Built-in commands are reserved.\nFolder shortcuts need shell integration and share your go history.\nRun starts a program directly with the saved arguments. Quote paths with spaces.",
         examples: "alias code go ~/code\ncode\nalias open straddle run code ~/code/virtualplain/straddle\nopen straddle\nalias list\nalias remove open straddle",
     },
     Topic {
