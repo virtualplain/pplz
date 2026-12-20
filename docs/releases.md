@@ -33,4 +33,6 @@ Expect `OK` from the checksum and `pplz 0.1.0` from the binary.
 
 ## Homebrew
 
-The download path is `https://github.com/virtualplain/pplz/releases/download/v<VERSION>/pplz-v<VERSION>-<TARGET>.tar.gz`. Each archive has one top-level directory containing the executable, README and documentation. Homebrew can install the executable with `bin.install "pplz"`. The first field of each checksum file is the archive’s SHA-256 digest. Updating the tap is a separate step.
+The [Virtual Plain tap](https://github.com/virtualplain/homebrew-tap) checks for stable releases every six hours. Its [update workflow](https://github.com/virtualplain/homebrew-tap/actions/workflows/update-formula.yml) uses GitHub’s SHA-256 digests for both archives. To update immediately, run the workflow on `main`, select `pplz` and leave the version blank.
+
+Once the [formula](https://github.com/virtualplain/homebrew-tap/blob/main/Formula/pplz.rb) shows the new version, follow the [installation instructions](../README.md#install) and check `pplz --version`.

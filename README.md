@@ -2,9 +2,25 @@
 
 **Pick a file in the terminal. See the command you can type next time.**
 
-By [Virtual Plain](https://github.com/virtualplain) · In development · macOS and Linux
+By [Virtual Plain](https://github.com/virtualplain) · macOS and Linux
+
+[![Latest release](https://img.shields.io/github/v/release/virtualplain/pplz?label=release&color=FFE084&labelColor=384550)](https://github.com/virtualplain/pplz/releases/latest) [![CI](https://github.com/virtualplain/pplz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/virtualplain/pplz/actions/workflows/ci.yml)
 
 Run `pplz` to browse files with the arrow keys, or type a command like `pplz copy notes.txt to docs/`. The menu shows the equivalent command for each action. Both use the same local file operations.
+
+![Copy packing.txt into trips in the menu, list files, go to trips, list its contents, read packing.txt with line numbers and go back.](docs/assets/demo.gif)
+
+## Install
+
+On a Mac with Apple silicon or on x86-64 Linux, use [Homebrew](https://brew.sh/).
+
+```sh
+brew install virtualplain/tap/pplz
+pplz --version
+pplz list
+```
+
+Run `pplz` to open the menu. [Enable shell integration](#change-directory-and-complete-commands) for `pplz go`, `pplz go back` and Tab completion. To update, run `brew upgrade pplz`.
 
 ## Try it from source
 
@@ -30,7 +46,7 @@ Run the line for your shell. This enables `go`, its `cd` alias and Tab completio
 | Bash | `eval "$(pplz init bash)"` | `~/.bashrc` |
 | Fish | `pplz init fish \| source` | `~/.config/fish/config.fish` |
 
-To keep it enabled, add the line to your startup file after putting the binary on your `PATH`. Use an absolute path for the binary directory in that file.
+To keep it enabled, add the line to your startup file after Homebrew or your source build is on your `PATH`.
 
 Try this from the repository root.
 

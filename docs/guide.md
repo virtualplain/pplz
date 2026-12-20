@@ -1,6 +1,6 @@
 # Using pplz
 
-[Build and try pplz](../README.md#try-it-from-source) · [File browser](#browse-files-in-the-menu) · [Aliases](#gnu-command-aliases) · [File safety](#file-safety-and-limitations)
+[Install](../README.md#install) · [Build from source](../README.md#try-it-from-source) · [File browser](#browse-files-in-the-menu) · [Aliases](#gnu-command-aliases) · [File safety](#file-safety-and-limitations)
 
 ## Shell integration
 
