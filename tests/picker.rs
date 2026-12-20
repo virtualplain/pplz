@@ -22,8 +22,8 @@ impl Drop for Menu {
     }
 }
 impl Menu {
-    fn start() -> Self {
-        let dir = std::env::temp_dir().join(format!("pplz-picker-{}", std::process::id()));
+    fn start(mut command: Command, case: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("pplz-picker-{case}-{}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         fs::create_dir(dir.join("out")).unwrap();
         fs::write(dir.join("café notes.txt"), "contents").unwrap();
@@ -43,7 +43,7 @@ impl Menu {
             );
             (File::from_raw_fd(master), File::from_raw_fd(slave))
         };
-        let child = Command::new(env!("CARGO_BIN_EXE_pplz"))
+        let child = command
             .env("TERM", "xterm-256color")
             .env_remove("PPLZ_PLAIN")
             .env_remove("NO_COLOR")
@@ -97,7 +97,7 @@ impl Menu {
 }
 #[test]
 fn browse_copy_read_and_cancel() {
-    let mut menu = Menu::start();
+    let mut menu = Menu::start(Command::new(env!("CARGO_BIN_EXE_pplz")), "picker");
     menu.expect("\x1b[1;36m❯\x1b[0m");
     menu.expect("\x1b[1;34m▸\x1b[0m");
     menu.expect("\x1b[90m·\x1b[0m");
@@ -148,4 +148,47 @@ fn browse_copy_read_and_cancel() {
     menu.send("\x1b");
     menu.expect("q  quit");
     assert!(menu.dir.join("café notes.txt").exists());
+}
+
+#[test]
+fn shell_picker_changes_parent_and_supports_history() {
+    for (shell, flags, init) in [
+        (
+            "bash",
+            &["--noprofile", "--norc"][..],
+            r#"eval "$(pplz init bash)""#,
+        ),
+        ("zsh", &["-f"][..], r#"eval "$(pplz init zsh)""#),
+        ("fish", &["--no-config"][..], "pplz init fish | source"),
+    ] {
+        if Command::new(shell).arg("--version").output().is_err() {
+            continue;
+        }
+        let mut command = Command::new(shell);
+        let bin = std::path::Path::new(env!("CARGO_BIN_EXE_pplz"))
+            .parent()
+            .unwrap();
+        command.args(flags).arg("-c").arg(format!("{init}; pplz go; echo chosen=$PWD; pplz; echo back=$PWD; pplz; echo forward=$PWD; pplz go; echo cancelled=$PWD; pplz"))
+            .env("PATH",format!("{}:{}",bin.display(),std::env::var("PATH").unwrap())).env_remove("BASH_ENV");
+        let mut menu = Menu::start(command, shell);
+        let dir = menu.dir.canonicalize().unwrap();
+        let path = dir.display();
+        menu.expect("Go here");
+        menu.send("j\r\r");
+        menu.expect(&format!("chosen={path}/out"));
+        menu.expect("q  quit");
+        menu.send("kk\r");
+        menu.expect(&format!("back={path}\r"));
+        menu.expect("q  quit");
+        menu.send("k\r");
+        menu.expect(&format!("forward={path}/out"));
+        menu.expect("Go here");
+        menu.send("\x1b");
+        menu.expect(&format!("cancelled={path}/out"));
+        menu.expect("q  quit");
+        menu.send("kkk\r");
+        menu.expect("Go here");
+        menu.send("\x1b[Dk\r");
+        menu.expect("pplz go to");
+    }
 }

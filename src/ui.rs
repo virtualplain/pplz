@@ -1,5 +1,6 @@
 mod picker;
 mod symbol;
+use crate::navigation::{self, History};
 use crate::{
     commands,
     parser::{self, Intent},
@@ -210,6 +211,21 @@ const MENU: &[Entry] = &[
         title: "Say something",
         fields: &[Word("say"), Text("Text")],
     },
+    Entry {
+        icon: Symbol::Folder,
+        title: "Go to a folder",
+        fields: &[Word("go"), Word("to"), Pick(Mode::Navigate)],
+    },
+    Entry {
+        icon: Symbol::Folder,
+        title: "Go back",
+        fields: &[Word("go"), Word("back")],
+    },
+    Entry {
+        icon: Symbol::Folder,
+        title: "Go forward",
+        fields: &[Word("go"), Word("forward")],
+    },
 ];
 struct Screen(libc::termios);
 impl Screen {
@@ -393,11 +409,19 @@ fn collect(item: &Entry) -> io::Result<Option<Vec<OsString>>> {
     Ok(Some(args))
 }
 
-pub fn menu() -> io::Result<()> {
+pub fn pick_directory() -> io::Result<Option<std::path::PathBuf>> {
+    picker::pick("Go", Mode::Navigate)
+}
+pub fn menu(history: Option<&History>) -> io::Result<()> {
     let mut index = 0;
     while select(&mut index)? {
         let item = &MENU[index];
         eprintln!("\n{}  {}", item.icon, accent(item.title));
+        if matches!(item.fields.first(), Some(Word("go"))) && history.is_none() {
+            error(navigation::SETUP);
+            prompt("Enter for menu ›")?;
+            continue;
+        }
         let args = match collect(item) {
             Ok(Some(args)) => args,
             Ok(None) => continue,
@@ -427,13 +451,21 @@ pub fn menu() -> io::Result<()> {
             .collect::<Vec<_>>()
             .join(" ");
         eprintln!("{}", accent(&clean(&format!("$ pplz {command}"))));
-        match parser::parse(&args) {
-            Ok(intent) => {
-                if let Err(e) = execute(intent) {
-                    error(e)
-                }
+        if args[0] == "go" {
+            let target = navigation::parse("go", &args[1..]).map_err(io::Error::other)?;
+            match navigation::go(target, history) {
+                Ok(()) => return Ok(()),
+                Err(e) => error(e),
             }
-            Err(e) => error(e),
+        } else {
+            match parser::parse(&args) {
+                Ok(intent) => {
+                    if let Err(e) = execute(intent) {
+                        error(e)
+                    }
+                }
+                Err(e) => error(e),
+            }
         }
         if prompt("\nEnter for menu  /  q to quit ›")? == "q" {
             break;

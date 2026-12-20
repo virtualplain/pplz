@@ -2,6 +2,38 @@
 
 [Build and try pplz](../README.md#try-it-from-source) · [File browser](#browse-files-in-the-menu) · [Aliases](#gnu-command-aliases) · [File safety](#file-safety-and-limitations)
 
+## Shell integration
+
+Follow the [setup instructions](../README.md#change-directory-and-complete-commands) in the shell you want to use. A child process can only change its own working directory. The shell function lets Rust resolve the destination and asks the current shell to change directory. Paths are passed as data, separate from the menu and command output.
+
+| Command | Result |
+| --- | --- |
+| `pplz go` | Browse folders. Open one and select **Go here** |
+| `pplz go to "my docs"` or `pplz cd "my docs"` | Change to a relative or absolute path |
+| `pplz go home` or `pplz cd` | Return to your home directory |
+| `pplz go up` or `pplz cd ..` | Go up one level |
+| `pplz go up 3` | Go up three levels, stopping at the root |
+| `pplz go back` or `pplz cd -` | Return to the previous directory in pplz |
+| `pplz go forward` | Revisit the directory you just left |
+
+Use `pplz go to home` for a folder named `home`. The path resolves to the physical directory, including through symbolic links. Use **Go back** and **Go forward** in the main menu to step through the same history. A successful navigation closes the menu so you can work in the new directory.
+
+Each shell remembers its own successful directory changes through pplz. The history stays in memory and ends when the shell exits. Your shell’s ordinary `cd` does not add entries. Cancelling, selecting your current directory or failing to change directory leaves history intact. Visiting a new destination after going back clears the forward history.
+
+If pplz asks for integration, run `type pplz` and check that it reports a function. Call `pplz` directly in the shell where you loaded the function. Running through Make, Cargo or a binary path bypasses it.
+
+### Tab completion
+
+Try Tab after `pplz `, `pplz go to `, `pplz make script.sh ` or `pplz help `. The app supplies command words and options. Your shell completes file and directory names.
+
+If you only want completions, load one of these instead of `init`.
+
+| Shell | Completions only |
+| --- | --- |
+| Zsh | `eval "$(pplz completions zsh)"` |
+| Bash | `eval "$(pplz completions bash)"` |
+| Fish | `pplz completions fish \| source` |
+
 ## Get help
 
 Run `pplz help` to see every command. Press **?** in the main menu for the highlighted action, then press any key to return. Command pages show syntax, supported options, safety notes and examples.
@@ -46,7 +78,7 @@ The exact shades follow your terminal theme. Set `NO_COLOR=1` to retain the mark
 | . / ~ | Toggle hidden entries or jump home |
 | Escape | Cancel and return to the menu |
 
-To copy or move, select the source, open the destination folder, and press Enter on **Use this folder**. Press **n** instead to give the item a new name there. To create a file or folder, select **Create here** and enter just its name. Spaces need no quotes in the menu. Browsing never changes your shell's current directory.
+To copy or move, select the source, open the destination folder, and press Enter on **Use this folder**. Press **n** instead to give the item a new name there. To create a file or folder, select **Create here** and enter just its name. Spaces need no quotes in the menu. Only the explicit navigation actions change your shell’s current directory.
 
 ## Examples
 
@@ -77,7 +109,7 @@ pplz delete demo/draft.txt
 
 ## GNU command aliases
 
-These ten aliases work after `pplz` and leave your shell configuration alone. They share the safety defaults of the English commands. They support a subset of GNU syntax.
+These file and text aliases work after `pplz` and leave your shell configuration alone. They share the safety defaults of the English commands. They support a subset of GNU syntax.
 
 | Short form | English form |
 | --- | --- |
@@ -107,6 +139,8 @@ From the repository root, run `make` for a debug build or `make run` to open the
 
 ### Source
 
+- `src/navigation.rs` resolves destinations. The scripts in `shells/` apply directory changes and maintain session history.
+- `src/shell.rs` generates shell setup and completion suggestions.
 - `src/parser.rs` maps OS arguments to typed actions.
 - `src/ui.rs` provides the interactive menu and feedback.
 - `src/commands/` implements the actions with Rust's standard library.

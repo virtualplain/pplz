@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version in Cargo.toml without the v prefix (for example 0.1.0)
+        type: string
+        required: true
+      prerelease:
+        description: Mark as a pre-release even for a stable version
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+
+jobs:
+  build:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install shells for integration tests
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fish zsh
+      - name: Test, build and verify the archive
+        env:
+          TARGET: ${{ matrix.target }}
+        run: bash scripts/package-release.sh "$TAG" "$TARGET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/pplz-*.tar.gz*
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Verify both downloads and publish
+        working-directory: dist
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          assets=()
+          for target in aarch64-apple-darwin x86_64-unknown-linux-gnu; do
+            archive="pplz-$TAG-$target.tar.gz"
+            sha256sum "$archive" | diff - "$archive.sha256"
+            assets+=("$archive" "$archive.sha256")
+          done
+
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            # Refuse to attach binaries to a tag that moved during the build.
+            [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
+            flags+=(--verify-tag)
+          else
+            # Manual releases create a new tag at the tested commit.
+            gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" |
+              jq -e --arg ref "refs/tags/$TAG" 'all(.[]; .ref != $ref)' >/dev/null ||
+              { echo "Cannot confirm that $TAG is unused." >&2; exit 1; }
+            flags+=(--target "$GITHUB_SHA")
+          fi
+          if [[ "$TAG" == *-* || "$PRERELEASE" == true ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" --generate-notes "${flags[@]}"

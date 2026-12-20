@@ -14,6 +14,27 @@ struct Topic {
 
 const TOPICS: &[Topic] = &[
     Topic {
+        names: &["go", "cd"],
+        summary: "Change your shell’s directory",
+        usage: "go [to PATH | home | up [N] | back | forward]\ncd [PATH | -]",
+        notes: "Enable shell integration first with 'pplz help init'.\nRun go to pick a folder. cd without arguments goes home.\nBack and forward use this shell’s pplz history. cd - goes back.\nUse 'go to home' for a folder literally named home.",
+        examples: "go to docs\ngo up 2\ngo back\ngo forward\ncd src",
+    },
+    Topic {
+        names: &["init"],
+        summary: "Enable navigation and completions",
+        usage: "init zsh|bash|fish",
+        notes: "Load the matching line in your shell, or add it to your startup file.\nZsh (after compinit)   eval \"$(pplz init zsh)\"\nBash                   eval \"$(pplz init bash)\"\nFish                   pplz init fish | source\nKeep the binary on PATH. Only the pplz command is wrapped.",
+        examples: "init zsh\ninit bash\ninit fish",
+    },
+    Topic {
+        names: &["completions"],
+        summary: "Print Tab completion scripts",
+        usage: "completions zsh|bash|fish",
+        notes: "Use init for navigation and completions together. For completions alone, run\neval \"$(pplz completions bash)\", eval \"$(pplz completions zsh)\" after compinit,\nor pplz completions fish | source.",
+        examples: "completions zsh\ncompletions bash\ncompletions fish",
+    },
+    Topic {
         names: &["list", "ls"],
         summary: "Browse a directory",
         usage: "list [all|everything|hidden] [files|folders] [in PATH] [by name|size|date]\nls [-laAhSt] [DIRECTORY]",
@@ -119,6 +140,17 @@ const TOPICS: &[Topic] = &[
         examples: "help create folder\ncp --help\nlist -h",
     },
 ];
+
+pub fn commands() -> impl Iterator<Item = &'static str> {
+    TOPICS
+        .iter()
+        .flat_map(|t| t.names.iter())
+        .map(|n| n.split_ascii_whitespace().next().unwrap())
+        .filter({
+            let mut seen = std::collections::HashSet::new();
+            move |word| seen.insert(*word)
+        })
+}
 
 fn lookup(name: &str) -> Option<&'static Topic> {
     TOPICS.iter().find(|t| t.names.contains(&name))

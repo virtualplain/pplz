@@ -16,7 +16,35 @@ export PATH="$PWD/target/release:$PATH"
 pplz list folders in src
 ```
 
+In Fish, use `set -gx PATH "$PWD/target/release" $PATH` in place of the export line.
+
 You should see three folders named `commands`, `parser` and `ui`. The listing groups permissions by owner, group and everyone else.
+
+## Change directory and complete commands
+
+Run the line for your shell. This enables `go`, its `cd` alias and Tab completion across the app. It defines a function named `pplz` and leaves your existing `go` and `cd` commands alone.
+
+| Shell | Run in your terminal | Startup file |
+| --- | --- | --- |
+| Zsh | `eval "$(pplz init zsh)"` | `~/.zshrc` after `compinit` |
+| Bash | `eval "$(pplz init bash)"` | `~/.bashrc` |
+| Fish | `pplz init fish \| source` | `~/.config/fish/config.fish` |
+
+To keep it enabled, add the line to your startup file after putting the binary on your `PATH`. Use an absolute path for the binary directory in that file.
+
+Try this from the repository root.
+
+```sh
+pplz go to src
+pplz cd commands
+pplz go back
+pplz go forward
+pplz go up 2
+```
+
+You’ll finish back at the repository root. History belongs to this shell session. Run `pplz go` to pick a folder, or choose **Go to a folder** in the main menu. Press Tab after `pplz list files by ` to see the sort options.
+
+See the [shell guide](docs/guide.md#shell-integration) for history, troubleshooting and completions without navigation.
 
 ## Find a file without typing its path
 

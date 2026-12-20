@@ -1,7 +1,9 @@
 mod commands;
 mod help;
+mod navigation;
 mod parser;
 mod platform;
+mod shell;
 mod ui;
 
 use std::{
@@ -14,10 +16,21 @@ fn main() -> ExitCode {
     let mut args = env::args_os();
     args.next();
     let args: Vec<_> = args.collect();
-    if args.is_empty() && ui::interactive() {
-        return finish(ui::menu());
+    if let [cmd, words @ ..] = args.as_slice()
+        && cmd == "__complete"
+    {
+        return finish(shell::complete(words));
     }
-    if let Some(request) = help::request(&args) {
+    let (history, args) = match args.as_slice() {
+        [cmd, back, forward, rest @ ..] if cmd == "__shell" => {
+            (Some(navigation::History { back, forward }), rest)
+        }
+        words => (None, words),
+    };
+    if args.is_empty() && ui::interactive() {
+        return finish(ui::menu(history.as_ref()));
+    }
+    if let Some(request) = help::request(args) {
         return match request {
             Ok(name) => finish(help::print(name)),
             Err(e) => {
@@ -34,11 +47,29 @@ fn main() -> ExitCode {
             env!("CARGO_PKG_VERSION")
         ));
     }
-    match parser::parse(&args) {
+    if let [verb, rest @ ..] = args
+        && let Some(verb @ ("go" | "cd" | "init" | "completions")) = verb.to_str()
+    {
+        let action = match verb {
+            "go" | "cd" => {
+                navigation::parse(verb, rest).map(|target| navigation::go(target, history.as_ref()))
+            }
+            _ => shell::script(verb, rest).map(|script| writeln!(io::stdout().lock(), "{script}")),
+        };
+        return match action {
+            Ok(result) => finish(result),
+            Err(e) => {
+                ui::error(e);
+                eprintln!("Try 'pplz help {verb}' for examples.");
+                ExitCode::from(2)
+            }
+        };
+    }
+    match parser::parse(args) {
         Ok(intent) => finish(ui::execute(intent)),
         Err(message) => {
             ui::error(message);
-            let name = help::command(&args);
+            let name = help::command(args);
             if name.is_empty() {
                 eprintln!("Try 'pplz help' for available commands.");
             } else {

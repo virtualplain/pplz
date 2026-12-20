@@ -10,16 +10,18 @@ pub(super) enum Mode {
     File,
     Item,
     Destination,
+    Navigate,
     Create(&'static str),
 }
 impl Mode {
     fn folders_only(self) -> bool {
-        matches!(self, Self::Destination | Self::Create(_))
+        matches!(self, Self::Destination | Self::Navigate | Self::Create(_))
     }
     fn label(self) -> &'static str {
         match self {
             Self::File => "Choose a file",
             Self::Item => "Choose an item",
+            Self::Navigate => "Choose a directory",
             Self::Destination => "Choose destination",
             Self::Create(_) => "Choose location",
         }
@@ -135,7 +137,9 @@ pub(super) fn pick(title: &str, mode: Mode) -> io::Result<Option<PathBuf>> {
         }
         for i in start..start + count {
             let (icon, label) = if here && i == 0 {
-                let text = if mode == Mode::Destination {
+                let text = if mode == Mode::Navigate {
+                    "Go here"
+                } else if mode == Mode::Destination {
                     "Use this folder"
                 } else {
                     "Create here"
@@ -164,6 +168,7 @@ pub(super) fn pick(title: &str, mode: Mode) -> io::Result<Option<PathBuf>> {
         };
         let hint = match mode {
             Mode::Item => "Enter open/select   Space select folder",
+            Mode::Navigate => "Enter open/go here",
             Mode::Destination => "Enter open/use   n new name here",
             Mode::Create(_) => "Enter open/create",
             Mode::File => "Enter open/read",

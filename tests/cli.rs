@@ -366,3 +366,71 @@ fn piped_permissions_are_opt_in_and_plain() {
     assert!(long.ends_with("   notes\n"));
     assert!(!long.contains('\x1b'));
 }
+
+#[test]
+fn navigation_needs_integration_but_help_does_not() {
+    let t = Sandbox::new();
+    for command in ["go", "cd", "init", "completions"] {
+        assert!(t.ok(&[command, "--help"]).contains("Usage"));
+    }
+    let err = t.invoke(&["go", "home"]);
+    assert!(!err.status.success());
+    assert!(String::from_utf8_lossy(&err.stderr).contains("pplz help init"));
+    t.fails(&["init", "unknown"]);
+    t.fails(&["go", "up", "0"]);
+    t.fails(&["go", "up", "-1"]);
+    t.fails(&["go", "to"]);
+}
+
+#[test]
+fn completion_vocabulary() {
+    let t = Sandbox::new();
+    let root = t.ok(&["__complete"]);
+    for cmd in [
+        "list",
+        "ls",
+        "cat",
+        "read",
+        "copy",
+        "cp",
+        "mv",
+        "move",
+        "rename",
+        "delete",
+        "rm",
+        "create",
+        "touch",
+        "mkdir",
+        "whereami",
+        "pwd",
+        "make",
+        "chmod",
+        "set",
+        "say",
+        "echo",
+        "update",
+        "go",
+        "cd",
+        "init",
+        "completions",
+        "help",
+    ] {
+        assert!(root.lines().any(|s| s == cmd), "{cmd}");
+    }
+    for (prefix, word) in [
+        ("go to", "@dirs"),
+        ("read", "@files"),
+        ("make file", "executable"),
+        ("set permissions 644", "on"),
+        ("list files by", "size"),
+        ("go", "forward"),
+        ("help create", "folder"),
+        ("--overwrite", "cp"),
+        ("ls", "-a"),
+        ("init", "fish"),
+    ] {
+        let mut args = vec!["__complete"];
+        args.extend(prefix.split_whitespace());
+        assert!(t.ok(&args).lines().any(|s| s == word), "{prefix}");
+    }
+}
