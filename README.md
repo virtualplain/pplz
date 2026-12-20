@@ -38,11 +38,16 @@ You should see three folders named `commands`, `parser` and `ui`. The listing gr
 
 ## Change directory and complete commands
 
-Run the line for your shell. This enables `go`, its `cd` alias and Tab completion across the app. It defines a function named `pplz` and leaves your existing `go` and `cd` commands alone.
+On macOS with Zsh, add the following line to `~/.zshrc` after your Homebrew setup and any existing `compinit` call. Run it in your terminal too, or open a new terminal window.
+
+```zsh
+eval "$(pplz init zsh)"
+```
+
+For Bash or Fish, use the matching line below. This enables `go`, its `cd` alias and Tab completion across the app. It defines a function named `pplz` and leaves your existing `go` and `cd` commands alone.
 
 | Shell | Run in your terminal | Startup file |
 | --- | --- | --- |
-| Zsh | `eval "$(pplz init zsh)"` | `~/.zshrc` after `compinit` |
 | Bash | `eval "$(pplz init bash)"` | `~/.bashrc` |
 | Fish | `pplz init fish \| source` | `~/.config/fish/config.fish` |
 
@@ -61,6 +66,19 @@ pplz go up 2
 You’ll finish back at the repository root. History belongs to this shell session. Run `pplz go` to pick a folder, or choose **Go to a folder** in the main menu. Press Tab after `pplz list files by ` to see the sort options.
 
 See the [shell guide](docs/guide.md#shell-integration) for history, troubleshooting and completions without navigation.
+
+## Save your own aliases
+
+Give a folder a short name, or save a command you run often. For example, if you keep projects in `~/code` and use the VS Code `code` command, try these shortcuts.
+
+```sh
+pplz alias code go ~/code
+pplz alias open straddle run code ~/code/virtualplain/straddle
+```
+
+Now `pplz code` takes you to your code folder and `pplz open straddle` opens the project in VS Code. Folder shortcuts use [shell integration](#change-directory-and-complete-commands) and work with `pplz go back`. After upgrading, reload your shell integration once. New aliases appear in Tab completion immediately.
+
+Run `pplz alias list` to see your shortcuts or `pplz alias remove open straddle` to remove one. See [personal aliases](docs/guide.md#personal-aliases) for naming and storage.
 
 ## Find a file without typing its path
 

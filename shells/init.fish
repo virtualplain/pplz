@@ -8,7 +8,9 @@ function pplz
             command pplz
             return $status
         end
-    else if not contains -- "$argv[1]" go cd
+    else if contains -- "$argv[1]" go cd
+        # These commands use the navigation channel.
+    else if contains -- "$argv[1]" @DIRECT@; or string match -q -- '-*' "$argv[1]"; or not command pplz __folder_alias $argv
         command pplz $argv
         return $status
     end

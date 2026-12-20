@@ -4,6 +4,7 @@ mod navigation;
 mod parser;
 mod platform;
 mod shell;
+mod shortcuts;
 mod ui;
 
 use std::{
@@ -20,6 +21,15 @@ fn main() -> ExitCode {
         && cmd == "__complete"
     {
         return finish(shell::complete(words));
+    }
+    if let [cmd, words @ ..] = args.as_slice()
+        && cmd == "__folder_alias"
+    {
+        return if shortcuts::is_folder(words) {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        };
     }
     let (history, args) = match args.as_slice() {
         [cmd, back, forward, rest @ ..] if cmd == "__shell" => {
@@ -64,6 +74,14 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         };
+    }
+    if let [verb, rest @ ..] = args {
+        if verb == "alias" {
+            return finish(shortcuts::manage(rest));
+        }
+        if verb != "--overwrite" && !help::commands().any(|cmd| verb == cmd) {
+            return finish(shortcuts::invoke(args, history.as_ref()));
+        }
     }
     match parser::parse(args) {
         Ok(intent) => finish(ui::execute(intent)),

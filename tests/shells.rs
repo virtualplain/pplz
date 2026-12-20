@@ -39,6 +39,15 @@ pplz go up 2
 pwd
 pplz go --help >/dev/null
 pplz say 'still here'
+pplz alias code go 'a folder' >/dev/null
+pplz code
+pwd
+pplz go back
+pwd
+pplz go forward
+pwd
+pplz alias open straddle run printf '%s\n' 'folder with spaces' >/dev/null
+pplz open straddle
 {completion}
 "#
     );
@@ -47,6 +56,7 @@ pplz say 'still here'
         .arg("-c")
         .arg(script)
         .env("HOME", &base)
+        .env("XDG_CONFIG_HOME", base.join("config"))
         .env(
             "PATH",
             format!("{}:{}", bin.display(), env::var("PATH").unwrap()),
@@ -86,6 +96,23 @@ pplz say 'still here'
     let lines: Vec<_> = stdout.lines().collect();
     assert_eq!(&lines[..8], &expected, "{shell}: {stdout} {stderr}");
     assert_eq!(lines[8], "still here");
+    assert_eq!(
+        lines[9..12],
+        [
+            expected[0].as_str(),
+            expected[4].as_str(),
+            expected[0].as_str()
+        ],
+        "{shell}: {stdout} {stderr}"
+    );
+    assert_eq!(
+        lines[12], "folder with spaces",
+        "{shell}: {stdout} {stderr}"
+    );
+    assert!(
+        lines[13..].contains(&"straddle"),
+        "{shell}: {stdout} {stderr}"
+    );
     assert!(
         lines[9..].contains(&"forward") && lines[9..].contains(&"size"),
         "{shell}: {stdout} {stderr}"
@@ -99,6 +126,10 @@ fn bash() {
         &["--noprofile", "--norc"],
         r#"eval "$(pplz init bash)""#,
         r#"
+COMP_WORDS=(pplz open st)
+COMP_CWORD=2
+_pplz_complete
+printf '%s\n' "${COMPREPLY[@]}"
 COMP_WORDS=(pplz go fo)
 COMP_CWORD=2
 _pplz_complete
@@ -123,6 +154,8 @@ CURRENT=3
 compadd() { print -rl -- "$@" }
 _files() { :; }
 _pplz_complete
+words=(pplz open st)
+_pplz_complete
 words=(pplz list files by si)
 CURRENT=5
 _pplz_complete
@@ -135,6 +168,6 @@ fn fish() {
         "fish",
         &["--no-config"],
         "pplz init fish | source",
-        "complete -C 'pplz go fo'; complete -C 'pplz list files by si'",
+        "complete -C 'pplz open st'; complete -C 'pplz go fo'; complete -C 'pplz list files by si'",
     );
 }

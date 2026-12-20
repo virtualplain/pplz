@@ -1,6 +1,6 @@
 # Using pplz
 
-[Install](../README.md#install) · [Build from source](../README.md#try-it-from-source) · [File browser](#browse-files-in-the-menu) · [Aliases](#gnu-command-aliases) · [File safety](#file-safety-and-limitations)
+[Install](../README.md#install) · [Build from source](../README.md#try-it-from-source) · [File browser](#browse-files-in-the-menu) · [Personal aliases](#personal-aliases) · [GNU aliases](#gnu-command-aliases) · [File safety](#file-safety-and-limitations)
 
 ## Shell integration
 
@@ -106,6 +106,16 @@ pplz delete demo/draft.txt
 - Copy and move accept multiple sources before `to` when the target is an existing folder. The shell expands wildcards. Use `./*` to avoid treating filenames like `permanently` or `folder` as keywords. Rename takes just a new name in the same folder.
 - Make accepts `executable` (add owner execute), `writable` (add owner write), `read-only` (remove all write bits), or `private` (keep only the owner's existing permissions). Set permissions takes three or four octal digits.
 - Set `NO_COLOR=1` to disable colour or `PPLZ_PLAIN=1` for plain output with no menu. Without a terminal, invoking pplz with no arguments prints help. Feedback goes to stderr. Invalid syntax exits with 2 and operational errors with 1.
+
+## Personal aliases
+
+`pplz alias NAME go FOLDER` saves the full path to an existing folder. You can use the shortcut from any directory after [enabling shell integration](#shell-integration). For example, `pplz alias code go ~/code` creates `pplz code`.
+
+`pplz alias NAME run PROGRAM [ARGS...]` starts an executable with the arguments you saved. For example, `pplz alias open notes run code "$HOME/Project Notes"` creates `pplz open notes`. Your shell expands variables when you save the alias. Quote each argument containing spaces. Relative arguments resolve wherever you invoke the shortcut. Pipes, redirects and shell functions require a separate script.
+
+Use one or more words starting with a lowercase English letter. Each word can also contain digits, hyphens and underscores. Reserve `go` and `run` for the action. The first word cannot be a built-in command or `remove`. Type the exact shortcut without extra arguments.
+
+Run `pplz alias list` to inspect the saved commands. To change one, remove it with `pplz alias remove NAME` and save it again. Aliases are private to your user and persist across shells in `~/.config/pplz/aliases/` or `$XDG_CONFIG_HOME/pplz/aliases/`. Avoid saving passwords or tokens in arguments.
 
 ## GNU command aliases
 

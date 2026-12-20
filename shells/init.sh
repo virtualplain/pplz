@@ -10,7 +10,10 @@ pplz() {
         '') if [ "$#" -ne 0 ] || ! [ -t 0 ] || ! [ -t 1 ] || ! [ -t 2 ]; then
                 command pplz "$@"; return $?
             fi ;;
-        *) command pplz "$@"; return $? ;;
+        @DIRECT@|-*) command pplz "$@"; return $? ;;
+        *) if ! command pplz __folder_alias "$@"; then
+                command pplz "$@"; return $?
+            fi ;;
     esac
     local reply old="$PWD" dest
     # Keep normal output on fd 4. Only the navigation result enters the pipe.

@@ -21,6 +21,7 @@ impl Sandbox {
     fn invoke(&self, argv: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_pplz"))
             .current_dir(&self.0)
+            .env("XDG_CONFIG_HOME", self.0.join("config"))
             .env("XDG_DATA_HOME", self.0.join("data"))
             .args(argv)
             .output()
@@ -433,4 +434,52 @@ fn completion_vocabulary() {
         args.extend(prefix.split_whitespace());
         assert!(t.ok(&args).lines().any(|s| s == word), "{prefix}");
     }
+}
+
+#[test]
+fn saved_aliases_are_exact_and_preserve_arguments() {
+    let t = Sandbox::new();
+    t.ok(&[
+        "alias", "open", "straddle", "run", "printf", "<%s>", "a b", "$(pwd)", "",
+    ]);
+    assert_eq!(t.ok(&["open", "straddle"]), "<a b><$(pwd)><>");
+    t.fails(&["open"]);
+    t.fails(&["open", "straddle", "extra"]);
+    t.fails(&["alias", "open", "straddle", "go", "."]);
+    assert!(t.ok(&["alias", "list"]).contains("open straddle"));
+    assert!(t.ok(&["__complete"]).lines().any(|s| s == "open"));
+    assert!(
+        t.ok(&["__complete", "open"])
+            .lines()
+            .any(|s| s == "straddle")
+    );
+    assert_eq!(
+        t.ok(&["__complete", "alias", "remove", "open"]),
+        "straddle\n"
+    );
+    t.ok(&["alias", "remove", "open", "straddle"]);
+    t.fails(&["open", "straddle"]);
+    assert!(!t.ok(&["__complete"]).lines().any(|s| s == "open"));
+}
+#[test]
+fn alias_validation_and_navigation() {
+    let t = Sandbox::new();
+    for name in [
+        "ls",
+        "set",
+        "alias",
+        "help",
+        "../escape",
+        "bad;name",
+        "--version",
+        "__shell",
+    ] {
+        t.fails(&["alias", name, "go", "."]);
+    }
+    t.fails(&["alias", "bad", "run"]);
+    t.fails(&["alias", "bad", "go", "missing"]);
+    t.ok(&["alias", "code", "go", "."]);
+    assert!(String::from_utf8_lossy(&t.invoke(&["code"]).stderr).contains("pplz help init"));
+    t.ok(&["alias", "fail", "run", "sh", "-c", "exit 17"]);
+    assert_eq!(t.invoke(&["fail"]).status.code(), Some(17));
 }

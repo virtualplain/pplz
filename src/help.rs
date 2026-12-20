@@ -21,6 +21,13 @@ const TOPICS: &[Topic] = &[
         examples: "go to docs\ngo up 2\ngo back\ngo forward\ncd src",
     },
     Topic {
+        names: &["alias"],
+        summary: "Save a folder or program shortcut",
+        usage: "alias NAME go FOLDER\nalias NAME run PROGRAM [ARGS...]\nalias list\nalias remove NAME",
+        notes: "Use one or more lowercase words. Built-in commands are reserved.\nFolder shortcuts need shell integration and share your go history.\nRun starts a program directly with the saved arguments. Quote paths with spaces.",
+        examples: "alias code go ~/code\ncode\nalias open straddle run code ~/code/virtualplain/straddle\nopen straddle\nalias list\nalias remove open straddle",
+    },
+    Topic {
         names: &["init"],
         summary: "Enable navigation and completions",
         usage: "init zsh|bash|fish",

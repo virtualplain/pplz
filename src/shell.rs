@@ -24,17 +24,29 @@ pub fn script(verb: &str, args: &[OsString]) -> Result<String, &'static str> {
         _ => return Err("Supported shells are zsh, bash and fish."),
     };
     Ok(if verb == "init" {
+        // Folder shortcuts have arbitrary names. Only known non-navigation
+        // commands can bypass the shell's directory-change channel.
+        let direct = help::commands()
+            .filter(|word| !matches!(*word, "go" | "cd"))
+            .collect::<Vec<_>>()
+            .join(if shell == "fish" { " " } else { "|" });
+        let init = init.replace("@DIRECT@", &direct);
         format!("{init}\n{completions}")
     } else {
         completions.to_owned()
     })
 }
 
-// Only fixed words and path kinds cross this interface. The invoking shell
+// Only fixed words, validated alias names and path kinds cross this interface. The invoking shell
 // completes filenames itself, including its own quoting and escaping.
 pub fn complete(args: &[OsString]) -> io::Result<()> {
     let words: Vec<_> = args.iter().map(|s| s.to_str().unwrap_or("")).collect();
     let mut out = io::stdout().lock();
+    match words.as_slice() {
+        ["alias", "remove", prefix @ ..] => return crate::shortcuts::complete(prefix, &mut out),
+        [first, ..] if help::commands().any(|cmd| cmd == *first) || first.starts_with('-') => {}
+        _ => crate::shortcuts::complete(&words, &mut out)?,
+    }
     if words.is_empty() || words == ["help"] {
         for word in help::commands() {
             writeln!(out, "{word}")?
@@ -57,6 +69,11 @@ fn suggestions(args: &[&str]) -> &'static str {
     match args {
         [] => "copy cp move mv rename",
         ["init" | "completions"] => "zsh bash fish",
+        ["alias"] => "list remove",
+        ["alias", .., "go"] => "@dirs",
+        ["alias", rest @ ..] if !rest.iter().any(|w| matches!(*w, "go" | "run" | "list")) => {
+            "go run"
+        }
         ["go"] => "to home up back forward @dirs",
         ["go", "up"] => "1 2 3",
         ["go", "to" | "--"] | ["cd", "--"] => "@dirs",
